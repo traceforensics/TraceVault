@@ -97,7 +97,7 @@ function Show-Banner {
         }
         Write-Host $line
     }
-    Write-Host "  $e[38;2;140;205;255mMade By @Roxii$e[0m"
+    Write-Host "  $e[38;2;140;205;255mMade By @308$e[0m"
 }
 
 function Show-Header {
