@@ -1,20 +1,8 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 
-[CmdletBinding()]
-param(
-    [switch]$NoBanner,
-    [switch]$AutoScan,
-    [string]$OutputDirectory,
-    [string]$CaseNumber,
-    [string]$Operator,
-    [datetime]$Since
-)
 
-$script:SinceOverride = $PSBoundParameters['Since']
-if (-not $OutputDirectory) {
-    $root = if ($PSScriptRoot) { $PSScriptRoot } else { $env:ProgramData }
-    $OutputDirectory = Join-Path $root 'TraceForensics-Reports'
-}
+$root = if ($PSScriptRoot) { $PSScriptRoot } else { $env:ProgramData }
+$OutputDirectory = Join-Path $root 'TraceForensics-Reports'
 
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference = 'SilentlyContinue'
@@ -425,7 +413,6 @@ function Show-DiskChanges {
 
 
 function Set-HistoryStart {
-    if ($script:SinceOverride) { $script:Since = $script:SinceOverride; $script:SinceSource = 'set by operator'; return }
     $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
     $script:Since = $boot; $script:SinceSource = 'boot time, logon not found'
     try {
@@ -616,7 +603,7 @@ function Show-VolumeDetails {
     Write-Host '  KEY PROTECTORS (identifiers only; no secrets)' -ForegroundColor Cyan
     if ($v.KeyProtectors.Count) {
         foreach ($kp in $v.KeyProtectors) {
-            Write-Host "  • $($kp.Type)  $($kp.Id)" -ForegroundColor Gray
+            Write-Host "  - $($kp.Type)  $($kp.Id)" -ForegroundColor Gray
         }
     } else {
         Write-Host '  No protector metadata returned.' -ForegroundColor DarkGray
@@ -624,7 +611,7 @@ function Show-VolumeDetails {
     if ($v.Notes.Count) {
         Write-Host ''
         Write-Host '  NOTES' -ForegroundColor Cyan
-        foreach ($note in $v.Notes) { Write-Host "  • $note" -ForegroundColor DarkGray }
+        foreach ($note in $v.Notes) { Write-Host "  - $note" -ForegroundColor DarkGray }
     }
     Pause-Trace
 }
@@ -763,8 +750,8 @@ function New-ForensicReport {
 
     $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
     $base = Join-Path $OutputDirectory "TraceForensics_$stamp"
-    $script:Case = if ($CaseNumber) { $CaseNumber } elseif ($AutoScan) { 'Not provided' } else { Read-Host '  Case number' }
-    $script:OperatorName = if ($Operator) { $Operator } elseif ($AutoScan) { 'Not provided' } else { Read-Host '  Operator name' }
+    $script:Case = Read-Host '  Case number'
+    $script:OperatorName = Read-Host '  Operator name'
     $os = Get-CimInstance Win32_OperatingSystem
 
     $report = [pscustomobject]@{
@@ -841,7 +828,7 @@ function New-ForensicReport {
 
 
 function Show-Report {
-    if (-not $NoBanner) { Show-Banner }
+    Show-Banner
     $os = Get-CimInstance Win32_OperatingSystem
     $boot = $os.LastBootUpTime
     $up = (Get-Date) - $boot
@@ -856,7 +843,6 @@ function Start-TraceForensics {
 
     while ($true) {
         Show-Report
-        if ($AutoScan) { New-ForensicReport; return }
         Write-Host '  [D] Details   [U] Unlock   [R] Report   [S] Rescan   [Q] Quit' -ForegroundColor Cyan
         $choice = Read-Host '  TRACE'
         switch (([string]$choice).Trim()) {
